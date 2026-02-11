@@ -9,13 +9,19 @@ datas = [
 ]
 
 # Add all binaries
-## Linux/MacOS
+## Linux/macOS/Windows
 if platform.system() == "Linux":
     binaries = [(so, '.') for so in glob.glob('../../backend/.venv/lib/**/*.so.*', recursive=True)]
 elif platform.system() == "Darwin":
     binaries = [(so, '.') for so in glob.glob('../../backend/.venv/lib/**/*.dylib', recursive=True)]
 else:
-    binaries = [(dll, 'Library/bin/') for dll in glob.glob('.venv/Library/bin/*')]
+    # Windows: uv venv uses Scripts/ and may have DLLs in site-packages; add if needed
+    win_venv = "../../backend/.venv"
+    binaries = []
+    if glob.glob(f"{win_venv}/Library/bin/*.dll"):
+        binaries = [(dll, 'Library/bin/') for dll in glob.glob(f"{win_venv}/Library/bin/*.dll")]
+    elif glob.glob(f"{win_venv}/Scripts/*.dll"):
+        binaries = [(dll, '.') for dll in glob.glob(f"{win_venv}/Scripts/*.dll")]
 
 hiddenimports = [
     "aiosqlite",

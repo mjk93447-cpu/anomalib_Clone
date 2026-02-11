@@ -41,6 +41,9 @@
           "gstreamer1.0-nice"
         ]
       }
+    },
+    "windows": {
+      "msix": {}
     }
   }
 }
