@@ -137,17 +137,19 @@ jobs:
 
       - name: Define paths
         id: paths
+        env:
+          ACCELERATOR: ${{ matrix.accelerator }}
         run: |
           $version = "0.1.0"
           $runNum = if ($env:GITHUB_RUN_NUMBER) { $env:GITHUB_RUN_NUMBER } else { "0" }
           $buildVersion = "$version.$runNum"
           $uiBuildPath = "$env:TAURI_SRC_PATH\target\release"
           $msixBundlePath = "$uiBuildPath\bundle\msix"
-          $msixFileName = "geti-inspect-$($env:MATRIX_ACCELERATOR)-$buildVersion.msix"
+          $msixFileName = "geti-inspect-$($env:ACCELERATOR)-$buildVersion.msix"
           $msixFilePath = "$msixBundlePath\$msixFileName"
 
           $sdkBin = "${env:ProgramFiles(x86)}\Windows Kits\10\bin"
-          $sdkVersion = Get-ChildItem $sdkBin -Directory | Sort-Object Name -Descending | Select-Object -First 1 -ExpandProperty Name
+          $sdkVersion = Get-ChildItem $sdkBin -Directory | Where-Object { $_.Name -match '^10\.' } | Sort-Object Name -Descending | Select-Object -First 1 -ExpandProperty Name
           $sdkRoot = "$sdkBin\$sdkVersion\x64"
           $makeappx = "$sdkRoot\makeappx.exe"
           $signtool = "$sdkRoot\signtool.exe"
