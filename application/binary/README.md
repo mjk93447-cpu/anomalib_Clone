@@ -18,7 +18,7 @@ binary/
 
 ```bash
 cd application/backend
-uv sync --no-dev
+uv sync --no-dev --extra cpu
 source .venv/bin/activate
 cd ../binary/sidecar
 uv run --active --with pyinstaller pyinstaller geti_inspect_cpu.spec # since env can clash with root anomalib env

@@ -56,6 +56,10 @@ jobs:
   build-linux:
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        accelerator: [cpu, cu124, xpu]
 
     steps:
       - name: Runner cleanup
@@ -98,10 +102,10 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-cargo-
 
-      - name: Build Python sidecar
+      - name: Build Python sidecar (${{ matrix.accelerator }})
         working-directory: application/backend
         run: |
-          uv sync --no-dev
+          uv sync --no-dev --extra ${{ matrix.accelerator }}
           source .venv/bin/activate
           cd ../binary/sidecar
           uv run --active --with pyinstaller pyinstaller geti_inspect_cpu.spec
@@ -121,7 +125,7 @@ jobs:
       - name: Upload .deb artifact
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
-          name: geti-inspect-linux-deb
+          name: geti-inspect-linux-deb-${{ matrix.accelerator }}
           path: application/binary/tauri/src-tauri/target/release/bundle/deb/*.deb
           retention-days: 30
           if-no-files-found: error
