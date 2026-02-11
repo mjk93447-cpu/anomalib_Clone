@@ -25,19 +25,12 @@
   },
   "bundle": {
     "active": true,
-    "targets": [
-      "app"
-    ],
+    "targets": ["app"],
     "externalBin": [
       "../../sidecar/dist/geti-inspect-backend/geti-inspect-backend"
     ],
-    "resources": [
-      "../../sidecar/dist/geti-inspect-backend/_internal"
-    ],
-    "icon": [
-      "icons/icon.ico",
-      "icons/icon.png"
-    ],
+    "resources": ["../../sidecar/dist/geti-inspect-backend/_internal"],
+    "icon": ["icons/icon.ico", "icons/icon.png"],
     "linux": {
       "deb": {
         "postInstallScript": "install_scripts/debian_postinstall.sh",
