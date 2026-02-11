@@ -1,5 +1,4 @@
 import { isString } from 'lodash-es';
-
 import { getApiUrl } from 'src/api/client';
 
 import { MediaItem } from './dataset/types';
@@ -25,7 +24,6 @@ export const isTauri = (): boolean => {
  */
 export const downloadBlob = async (blob: Blob, filename: string): Promise<void> => {
     if (isTauri()) {
-        console.debug('Downloading via Tauri');
         try {
             const { save } = await import('@tauri-apps/plugin-dialog');
             const { writeFile } = await import('@tauri-apps/plugin-fs');
@@ -47,13 +45,11 @@ export const downloadBlob = async (blob: Blob, filename: string): Promise<void> 
                 const contents = new Uint8Array(arrayBuffer);
                 await writeFile(filePath, contents);
             }
-        } catch (error) {
-            console.error('Failed to save file via Tauri:', error);
+        } catch {
             // Fallback to browser download if Tauri save fails
             downloadBlobBrowser(blob, filename);
         }
     } else {
-        console.debug('Downloading via Browser');
         downloadBlobBrowser(blob, filename);
     }
 };

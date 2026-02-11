@@ -10,10 +10,29 @@ export const fetchClient = createFetchClient<paths>({ baseUrl: API_BASE_URL });
 export const $api = createClient(fetchClient);
 
 /**
- * Constructs a full API URL by prepending the API_BASE_URL to a relative path.
- * This is needed for direct fetch calls, EventSource, and img src attributes
- * that don't go through the fetchClient. Otherwise if you look at network console,
- * you will see localhost:3000/api instead of localhost:8000/api and this breaks in
- * tauri application.
+ * Constructs an API URL for direct fetch/EventSource/img calls that do not go
+ * through fetchClient.
+ * This helper exists because those call sites can otherwise resolve against
+ * the UI origin (e.g. localhost:3000/api) instead of the backend origin
+ * (e.g. localhost:8000/api), which breaks in the tauri application.
+ *
+ * Behavior:
+ * - If API_BASE_URL is empty, returns path unchanged.
+ * - Otherwise uses URL(path, API_BASE_URL), which normalizes slashes and keeps
+ *   absolute path URLs intact.
+ * - Falls back to normalized string joining if URL construction fails.
  */
-export const getApiUrl = (path: string): string => `${API_BASE_URL}${path}`;
+export const getApiUrl = (path: string): string => {
+    // Preserve existing behavior when no base URL is configured.
+    if (!API_BASE_URL) {
+        return path;
+    }
+
+    try {
+        return new URL(path, API_BASE_URL).toString();
+    } catch {
+        const normalizedBase = API_BASE_URL.replace(/\/+$/, '');
+        const normalizedPath = path.replace(/^\/+/, '');
+        return `${normalizedBase}/${normalizedPath}`;
+    }
+};
