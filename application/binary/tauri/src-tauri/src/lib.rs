@@ -1,9 +1,8 @@
 use std::{
-    env,
     process::{Child, Command},
     sync::{Arc, Mutex},
 };
-use tauri::{Manager, RunEvent};
+use tauri::{path::BaseDirectory, Manager, RunEvent};
 
 /// "geti-inspect-backend.exe" on Windows, "geti-inspect-backend" elsewhere.
 fn backend_filename() -> &'static str {
@@ -14,17 +13,14 @@ fn backend_filename() -> &'static str {
     }
 }
 
-/// Spawns the side-car in the same folder as this executable.
-fn spawn_backend() -> std::io::Result<Child> {
-    // Locate the Tauri executable, then its parent folder
-    let exe_path = env::current_exe().expect("Failed to get Geti Inspect executable path");
-    let exe_dir = exe_path
-        .parent()
-        .expect("Failed to get parent directory of Geti Inspect executable");
-
-    // Build the full path to geti-inspect-backend
-    // Tauri build will have renamed the suffixed file to plain name next to the exe.
-    let backend_path = exe_dir.join(backend_filename());
+/// Spawns the side-car from Tauri's resource directory.
+fn spawn_backend<R: tauri::Runtime>(app: &tauri::App<R>) -> std::io::Result<Child> {
+    let backend_path = app
+        .path()
+        .resolve(backend_filename(), BaseDirectory::Resource)
+        .map_err(|error| {
+            std::io::Error::other(format!("Failed to resolve backend side-car path: {error}"))
+        })?;
 
     log::info!("Looking for backend side-car at {:?}", backend_path);
     let mut command = Command::new(&backend_path);
@@ -61,7 +57,7 @@ pub fn run() {
         .setup({
             let child_handle = child_handle.clone();
             move |app| {
-                let child = spawn_backend().expect("Failed to spawn backend");
+                let child = spawn_backend(app).expect("Failed to spawn backend");
                 *child_handle.lock().unwrap() = Some(child);
 
                 // Enable WebRTC and media stream on Linux (WebKitGTK)

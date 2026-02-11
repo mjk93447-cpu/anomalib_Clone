@@ -1,5 +1,5 @@
+import { getApiUrl } from '@geti-inspect/api';
 import { isString } from 'lodash-es';
-import { getApiUrl } from 'src/api/client';
 
 import { MediaItem } from './dataset/types';
 
