@@ -38,8 +38,12 @@ class Job(BaseIDModel):
         return str(project_id)
 
     @property
-    def is_active(self) -> bool:
-        return self.status in {JobStatus.PENDING, JobStatus.RUNNING}
+    def is_running(self) -> bool:
+        return self.status == JobStatus.RUNNING
+
+    @property
+    def has_failed(self) -> bool:
+        return self.status == JobStatus.FAILED
 
 
 class JobList(BaseModel):
@@ -64,4 +68,4 @@ class TrainJobPayload(BaseModel):
     model_name: str
     device: str | None = Field(default=None)
     dataset_snapshot_id: str | None = Field(default=None)  # used because UUID is not JSON serializable
-    max_epochs: int | None = Field(default=None, ge=1)
+    max_epochs: int | None = Field(default=None, ge=1, le=10000)

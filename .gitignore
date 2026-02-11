@@ -175,3 +175,7 @@ docs/source/_build/
 wandb/
 lightning_logs/
 mlruns
+
+# application data
+application/**/data/
+application/**/logs/

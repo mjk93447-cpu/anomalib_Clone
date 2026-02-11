@@ -18,14 +18,13 @@ class PredictionLabel(StrEnum):
 
 
 class Model(BaseIDNameModel):
-    """
-    Base model schema that includes common fields for all models.
+    """Base model schema that includes common fields for all models.
     This can be extended by other schemas to include additional fields.
     """
 
     format: ExportType = ExportType.OPENVINO
     project_id: UUID
-    threshold: float = Field(default=0.5, gt=0.0, lt=1.0, description="Confidence threshold for the model")
+    threshold: float = Field(default=0.5, ge=0.0, le=1.0, description="Confidence threshold for the model")
     is_ready: bool = Field(default=False, description="Indicates if the model is ready for use")
     export_path: str | None = None
     dataset_snapshot_id: UUID = Field(description="ID of the dataset snapshot used for training")

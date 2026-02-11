@@ -147,7 +147,7 @@ class TrainingService:
             # bookkeeping after training completion
             # update must happen after synchronization task is cancelled to avoid overwriting
             job_ = await job_service.get_job_by_id(job_id=job.id)
-            if job_ is not None and job_.is_active:
+            if job_ is not None and job_.is_running:
                 logger.success(f"Successfully trained model: `{model_name}`")
                 await job_service.update_job_status(
                     job_id=job.id,
@@ -225,6 +225,9 @@ class TrainingService:
         )
 
         tensorboard = AnomalibTensorBoardLogger(save_dir=global_log_config.tensorboard_log_path, name=name)
+        kwargs = {}
+        if training_device == "xpu":
+            kwargs["strategy"] = SingleXPUStrategy()
         engine = Engine(
             default_root_dir=model.export_path,
             logger=[tensorboard],
@@ -235,7 +238,7 @@ class TrainingService:
                 EarlyStopping(monitor="pixel_AUROC", mode="max", patience=5),
             ],
             accelerator=training_device,
-            **({"strategy": SingleXPUStrategy()} if training_device == "xpu" else {}),
+            **kwargs,
         )
 
         # Execute training and export
@@ -290,9 +293,10 @@ class TrainingService:
             return None
 
         try:
-            if pathlib.Path(path).is_file():
-                return pathlib.Path(path).stat().st_size
-            if not pathlib.Path(path).is_dir():
+            path_obj = pathlib.Path(path)
+            if path_obj.is_file():
+                return path_obj.stat().st_size
+            if not path_obj.is_dir():
                 logger.warning(f"Cannot compute export size because `{path}` is not a directory")
                 return None
         except OSError as error:
@@ -339,9 +343,8 @@ class TrainingService:
 
                 if progress != last_progress or message != last_message:
                     logger.trace(f"Syncing progress with db: {progress}% - {message}")
-                    await job_service.update_job_status(
+                    await job_service.update_job_progress(
                         job_id=job_id,
-                        status=JobStatus.RUNNING,
                         progress=progress,
                         message=message,
                     )
