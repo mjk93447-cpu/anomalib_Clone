@@ -89,7 +89,7 @@ if (
 
 
 def main() -> None:
-    """Main function to run the Geti Inspect server"""
+    """Main function to run the Anomalib Studio server"""
     uvicorn_port = int(os.environ.get("HTTP_SERVER_PORT", settings.port))
     # uvloop is faster but does not support Windows; use asyncio on Windows
     loop = "asyncio" if sys.platform == "win32" else "uvloop"
