@@ -41,7 +41,7 @@ if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
 
 if system in ["Linux", "Darwin"]:
     home_dir = os.path.expanduser("~")
-    app_data_dir = os.path.join(home_dir, ".geti_inspect")
+    app_data_dir = os.path.join(home_dir, ".anomalib_studio")
 
     data_dir = os.path.join(app_data_dir, "data")
     print("Setup Hook: Setting data directory to:", data_dir)

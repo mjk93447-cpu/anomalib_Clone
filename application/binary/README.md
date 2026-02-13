@@ -1,4 +1,4 @@
-# Geti Inspect Application
+# Anomalib Studio Application
 
 ## Architecture
 
@@ -21,7 +21,7 @@ cd application/backend
 uv sync --no-dev --extra cpu
 source .venv/bin/activate
 cd ../binary/sidecar
-uv run --active --with pyinstaller pyinstaller geti_inspect.spec
+uv run --active --with pyinstaller pyinstaller anomalib_studio.spec
 ```
 
 ### Windows (PowerShell)
@@ -31,7 +31,7 @@ cd application\backend
 uv sync --no-dev --extra cpu
 .\.venv\Scripts\Activate.ps1
 cd ..\binary\sidecar
-uv run --active --with pyinstaller pyinstaller geti_inspect.spec
+uv run --active --with pyinstaller pyinstaller anomalib_studio.spec
 ```
 
 ## Building the Tauri application

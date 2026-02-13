@@ -62,7 +62,7 @@ def _main() -> None:
         # Not a UWP/MSIX package (e.g. MSI install or standalone exe).
         # Still need a writable location — Program Files is read-only.
         print("Setup Hook: Application doesn't run in a UWP context; using LOCALAPPDATA.")
-        app_data_folder = Path(local_app_data) / "Geti Inspect"
+        app_data_folder = Path(local_app_data) / "Anomalib Studio"
         app_data_folder.mkdir(parents=True, exist_ok=True)
 
         data_dir = str(app_data_folder / "data")

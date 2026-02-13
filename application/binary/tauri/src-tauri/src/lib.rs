@@ -7,7 +7,7 @@ use tauri_plugin_shell::process::CommandChild;
 use tauri_plugin_shell::ShellExt;
 
 /// Sidecar name - matches the binary name in externalBin (tauri.conf.json).
-const SIDECAR_NAME: &str = "geti-inspect-backend";
+const SIDECAR_NAME: &str = "anomalib-studio-backend";
 
 /// Spawns the sidecar backend (externalBin).
 fn spawn_backend<R: tauri::Runtime>(app: &tauri::App<R>) -> std::io::Result<CommandChild> {

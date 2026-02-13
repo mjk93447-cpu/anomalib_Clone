@@ -1,6 +1,6 @@
 # Tauri Application Build Workflow
 #
-# This workflow builds the Geti Inspect Tauri application for Linux (.deb)
+# This workflow builds the Anomalib Studio Tauri application for Linux (.deb)
 # and Windows (MSIX).
 #
 # Key Features:
@@ -94,10 +94,10 @@ jobs:
   #         uv sync --no-dev --extra ${{ matrix.accelerator }}
   #         source .venv/bin/activate
   #         cd ../binary/sidecar
-  #         uv run --active --with pyinstaller pyinstaller geti_inspect.spec
+  #         uv run --active --with pyinstaller pyinstaller anomalib_studio.spec
   #         # Rename binary with target triple
   #         TARGET_TRIPLE=$(rustc -Vv | grep host | cut -f2 -d' ')
-  #         mv dist/geti-inspect-backend/geti-inspect-backend "dist/geti-inspect-backend/geti-inspect-backend-${TARGET_TRIPLE}"
+  #         mv dist/anomalib-studio-backend/anomalib-studio-backend "dist/anomalib-studio-backend/anomalib-studio-backend-${TARGET_TRIPLE}"
 
   #     - name: Install Tauri dependencies
   #       working-directory: application/binary/tauri
@@ -111,7 +111,7 @@ jobs:
   #     - name: Upload .deb artifact
   #       uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
   #       with:
-  #         name: geti-inspect-linux-deb-${{ matrix.accelerator }}
+  #         name: anomalib-studio-linux-deb-${{ matrix.accelerator }}
   #         path: application/binary/tauri/src-tauri/target/release/bundle/deb/*.deb
   #         retention-days: 30
   #         if-no-files-found: error
@@ -149,7 +149,7 @@ jobs:
           $buildVersion = "$version.$runNum"
           $uiBuildPath = "$env:TAURI_SRC_PATH\target\release"
           $msixBundlePath = "$uiBuildPath\bundle\msix"
-          $msixFileName = "geti-inspect-$($env:ACCELERATOR)-$buildVersion.msix"
+          $msixFileName = "anomalib-studio-$($env:ACCELERATOR)-$buildVersion.msix"
           $msixFilePath = "$msixBundlePath\$msixFileName"
 
           $sdkBin = "${env:ProgramFiles(x86)}\Windows Kits\10\bin"
@@ -212,7 +212,7 @@ jobs:
           uv sync --no-dev --extra ${{ matrix.accelerator }}
           .\.venv\Scripts\Activate.ps1
           Push-Location ..\binary\sidecar
-          uv run --active --with pyinstaller pyinstaller geti_inspect.spec
+          uv run --active --with pyinstaller pyinstaller anomalib_studio.spec
           Pop-Location
 
       - name: Install Tauri dependencies
@@ -231,11 +231,11 @@ jobs:
       - name: Create MSIX package
         run: |
           New-Item -ItemType Directory -Force -Path $env:MSIX_BUNDLE_PATH | Out-Null
-          Copy-Item "$env:UI_BUILD_PATH\geti-inspect.exe" -Destination $env:MSIX_BUNDLE_PATH
-          $backendExe = Get-ChildItem "$env:UI_BUILD_PATH" -Filter "geti-inspect-backend*.exe" | Select-Object -First 1
+          Copy-Item "$env:UI_BUILD_PATH\anomalib-studio.exe" -Destination $env:MSIX_BUNDLE_PATH
+          $backendExe = Get-ChildItem "$env:UI_BUILD_PATH" -Filter "anomalib-studio-backend*.exe" | Select-Object -First 1
           if ($backendExe) {
             Copy-Item $backendExe.FullName -Destination $env:MSIX_BUNDLE_PATH
-            Copy-Item $backendExe.FullName -Destination "$env:MSIX_BUNDLE_PATH\geti-inspect-backend.exe"
+            Copy-Item $backendExe.FullName -Destination "$env:MSIX_BUNDLE_PATH\anomalib-studio-backend.exe"
           }
           if (Test-Path "$env:UI_BUILD_PATH\_internal") {
             Copy-Item "$env:UI_BUILD_PATH\_internal" -Destination $env:MSIX_BUNDLE_PATH -Recurse
@@ -262,7 +262,7 @@ jobs:
       - name: Upload MSIX artifact
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
-          name: geti-inspect-windows-msix-${{ matrix.accelerator }}
+          name: anomalib-studio-windows-msix-${{ matrix.accelerator }}
           path: ${{ env.MSIX_FILE_PATH }}
           retention-days: 30
           if-no-files-found: error
@@ -315,10 +315,10 @@ jobs:
   #         uv sync --no-dev
   #         source .venv/bin/activate
   #         cd ../binary/sidecar
-  #         uv run --active --with pyinstaller pyinstaller geti_inspect.spec
+  #         uv run --active --with pyinstaller pyinstaller anomalib_studio.spec
   #         # Rename binary with target triple
   #         TARGET_TRIPLE=$(rustc -Vv | grep host | cut -f2 -d' ')
-  #         mv dist/geti-inspect-backend/geti-inspect-backend "dist/geti-inspect-backend/geti-inspect-backend-${TARGET_TRIPLE}"
+  #         mv dist/anomalib-studio-backend/anomalib-studio-backend "dist/anomalib-studio-backend/anomalib-studio-backend-${TARGET_TRIPLE}"
 
   #     - name: Install Tauri dependencies
   #       working-directory: application/binary/tauri
@@ -335,7 +335,7 @@ jobs:
   #     - name: Upload .dmg artifact
   #       uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
   #       with:
-  #         name: geti-inspect-macos-dmg
+  #         name: anomalib-studio-macos-dmg
   #         path: application/binary/tauri/src-tauri/target/release/bundle/dmg/*.dmg
   #         retention-days: 30
   #         if-no-files-found: error

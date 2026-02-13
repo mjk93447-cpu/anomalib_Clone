@@ -1,4 +1,4 @@
-import { getApiUrl } from '@geti-inspect/api';
+import { getApiUrl } from '@anomalib-studio/api';
 import { isString } from 'lodash-es';
 
 import { MediaItem } from './dataset/types';

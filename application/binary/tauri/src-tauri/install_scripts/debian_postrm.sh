@@ -1,5 +1,5 @@
 #!/bin/sh
-# Post-remove script for the Geti Inspect .deb package.
+# Post-remove script for the Anomalib Studio .deb package.
 # Cleans up the _internal symlink created by the postinst script.
 set -e
 

@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
  *   transient file-lock errors on Windows).
  *
  * After this script runs, tauri.conf.json references:
- *   externalBin  → "sidecar/geti-inspect-backend"
+ *   externalBin  → "sidecar/anomalib-studio-backend"
  *
  * NOTE: _internal is NOT listed in tauri.conf.json "resources" by default.
  * Tauri's build script walks every resource file to register cargo:rerun-if-changed
@@ -37,7 +37,7 @@ const sidecarDistDir = path.resolve(
   "..",
   "sidecar",
   "dist",
-  "geti-inspect-backend",
+  "anomalib-studio-backend",
 );
 const sidecarTargetDir = path.join(srcTauriDir, "sidecar");
 
@@ -51,14 +51,14 @@ if (!hostMatch) {
 const triple = hostMatch[1];
 const ext = process.platform === "win32" ? ".exe" : "";
 
-const srcBinary = path.join(sidecarDistDir, `geti-inspect-backend${ext}`);
+const srcBinary = path.join(sidecarDistDir, `anomalib-studio-backend${ext}`);
 const srcInternal = path.join(sidecarDistDir, "_internal");
 
 if (!fs.existsSync(srcBinary)) {
   console.error(
     "Sidecar not built. Build it first:\n" +
       "  cd application/binary/sidecar\n" +
-      "  uv run --active --with pyinstaller pyinstaller geti_inspect.spec",
+      "  uv run --active --with pyinstaller pyinstaller anomalib_studio.spec",
   );
   process.exit(1);
 }
@@ -69,7 +69,7 @@ fs.mkdirSync(sidecarTargetDir, { recursive: true });
 // Copy binary with the target-triple suffix that Tauri expects
 const dstBinary = path.join(
   sidecarTargetDir,
-  `geti-inspect-backend-${triple}${ext}`,
+  `anomalib-studio-backend-${triple}${ext}`,
 );
 fs.copyFileSync(srcBinary, dstBinary);
 console.log(`Copied sidecar binary -> ${path.relative(srcTauriDir, dstBinary)}`);
