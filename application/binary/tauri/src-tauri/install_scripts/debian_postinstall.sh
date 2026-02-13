@@ -1,52 +1,32 @@
 #!/bin/sh
-# Ensures pyinstaller's "_internal" folder is next to the backend binary.
+# Post-install script for the Geti Inspect .deb package.
+#
+# Tauri's deb bundler places files in two directories:
+#   - externalBin (sidecar)  → /usr/bin/geti-inspect-backend-<triple>
+#   - resources (_internal)  → /usr/lib/Geti Inspect/_internal/
+#
+# PyInstaller requires _internal to be in the same directory as the sidecar
+# binary. This script creates a symlink so the runtime can find it.
 set -e
 
-find_first_existing_dir() {
-    for candidate in "$@"; do
-        if [ -d "$candidate" ]; then
-            echo "$candidate"
-            return 0
-        fi
-    done
-    return 1
-}
-
-find_first_existing_file() {
-    for candidate in "$@"; do
-        if [ -f "$candidate" ]; then
-            echo "$candidate"
-            return 0
-        fi
-    done
-    return 1
-}
-
 if [ "$1" = "configure" ]; then
-    # Tauri can place resources in different locations depending on package layout.
-    SOURCE_DIR="$(find_first_existing_dir \
-        "/usr/lib/Geti Inspect/_up_/_up_/sidecar/dist/geti-inspect-backend/_internal" \
-        "/usr/lib/Geti Inspect/resources/_internal" \
-        "/usr/lib/Geti Inspect/_internal" \
-    )" || true
+    APP_LIB="/usr/lib/Geti Inspect"
+    TARGET="/usr/bin/_internal"
 
-    BACKEND_PATH="$(find_first_existing_file \
-        "/usr/lib/Geti Inspect/resources/geti-inspect-backend" \
-        "/usr/lib/Geti Inspect/geti-inspect-backend" \
-        "/usr/bin/geti-inspect-backend" \
-    )" || true
-
-    if [ -z "$SOURCE_DIR" ]; then
-        echo "Warning: Could not find backend _internal resource directory."
-    elif [ -z "$BACKEND_PATH" ]; then
-        echo "Warning: Could not find backend binary to link _internal next to it."
-    else
-        TARGET_DIR="$(dirname "$BACKEND_PATH")/_internal"
-        if [ "$SOURCE_DIR" != "$TARGET_DIR" ]; then
-            echo "Linking $SOURCE_DIR to $TARGET_DIR for backend support..."
-            ln -snf "$SOURCE_DIR" "$TARGET_DIR"
+    # Search known locations where Tauri may have placed _internal
+    for candidate in \
+        "$APP_LIB/_internal" \
+        "$APP_LIB/resources/_internal" \
+        "$APP_LIB/sidecar/_internal" \
+    ; do
+        if [ -d "$candidate" ]; then
+            ln -snf "$candidate" "$TARGET"
+            echo "Linked $candidate -> $TARGET"
+            exit 0
         fi
-    fi
+    done
+
+    echo "Warning: _internal resource directory not found; backend sidecar may fail to start."
 fi
 
 exit 0

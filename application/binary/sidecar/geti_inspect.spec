@@ -55,6 +55,12 @@ tmp_ret = collect_all("onnx")
 datas += tmp_ret[0]; binaries += tmp_ret[1]; hiddenimports += tmp_ret[2]
 
 
+runtime_hooks = ["hooks/setup.py"]
+
+system = platform.system()
+if system == "Windows":
+    runtime_hooks += ["hooks/windows/uwp.py", "hooks/windows/proxy.py"]
+
 a = Analysis(
     ['../../backend/src/main.py'],
     pathex=['../../backend/src'],
@@ -63,7 +69,7 @@ a = Analysis(
     hiddenimports=hiddenimports,
     hookspath=[],
     hooksconfig={},
-    runtime_hooks=["hook-setup.py"],
+    runtime_hooks=runtime_hooks,
     excludes=[
         "tkinter",
         "torch.utils.benchmark",

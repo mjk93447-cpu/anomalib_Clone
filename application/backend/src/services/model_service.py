@@ -184,7 +184,7 @@ class ModelService:
             / "weights"
             / "lightning"
             / "model.ckpt"
-        )
+        ).resolve()
 
         if not ckpt_path.exists():
             # Try alternative path for older structure or if title case isn't used

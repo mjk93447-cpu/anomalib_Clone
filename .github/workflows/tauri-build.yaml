@@ -94,7 +94,7 @@ jobs:
   #         uv sync --no-dev --extra ${{ matrix.accelerator }}
   #         source .venv/bin/activate
   #         cd ../binary/sidecar
-  #         uv run --active --with pyinstaller pyinstaller geti_inspect_cpu.spec
+  #         uv run --active --with pyinstaller pyinstaller geti_inspect.spec
   #         # Rename binary with target triple
   #         TARGET_TRIPLE=$(rustc -Vv | grep host | cut -f2 -d' ')
   #         mv dist/geti-inspect-backend/geti-inspect-backend "dist/geti-inspect-backend/geti-inspect-backend-${TARGET_TRIPLE}"
@@ -212,9 +212,7 @@ jobs:
           uv sync --no-dev --extra ${{ matrix.accelerator }}
           .\.venv\Scripts\Activate.ps1
           Push-Location ..\binary\sidecar
-          uv run --active --with pyinstaller pyinstaller geti_inspect_cpu.spec
-          $triple = rustc -Vv | Select-String "host:" | ForEach-Object { $_.Line.Split(" ")[1] }
-          Copy-Item "dist\geti-inspect-backend\geti-inspect-backend.exe" "dist\geti-inspect-backend\geti-inspect-backend-$triple.exe"
+          uv run --active --with pyinstaller pyinstaller geti_inspect.spec
           Pop-Location
 
       - name: Install Tauri dependencies
@@ -223,7 +221,12 @@ jobs:
 
       - name: Build Tauri app
         working-directory: application/binary/tauri
-        run: npx tauri build -v
+        # _internal is not in tauri.conf.json resources by default because
+        # Tauri's build script scans every resource file for rerun-if-changed,
+        # and _internal has thousands of Python runtime files that cause slow
+        # rebuilds and "file in use" errors on Windows during dev. We inject
+        # the resource mapping only for production builds via --config.
+        run: npx tauri build -v --config '{"bundle":{"resources":{"sidecar/_internal/":"_internal/"}}}'
 
       - name: Create MSIX package
         run: |
@@ -312,7 +315,7 @@ jobs:
   #         uv sync --no-dev
   #         source .venv/bin/activate
   #         cd ../binary/sidecar
-  #         uv run --active --with pyinstaller pyinstaller geti_inspect_cpu.spec
+  #         uv run --active --with pyinstaller pyinstaller geti_inspect.spec
   #         # Rename binary with target triple
   #         TARGET_TRIPLE=$(rustc -Vv | grep host | cut -f2 -d' ')
   #         mv dist/geti-inspect-backend/geti-inspect-backend "dist/geti-inspect-backend/geti-inspect-backend-${TARGET_TRIPLE}"

@@ -6,7 +6,7 @@
   "build": {
     "beforeDevCommand": "node ./scripts/prepare-tauri-dev.mjs && cd ../../ui && npm start",
     "devUrl": "http://localhost:3000",
-    "beforeBuildCommand": "cd ../../ui && npm ci && npm run build",
+    "beforeBuildCommand": "node ./scripts/prepare-tauri-dev.mjs --copy && cd ../../ui && npm ci && npm run build",
     "frontendDist": "../../../ui/dist"
   },
   "app": {
@@ -20,20 +20,18 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' http://localhost:3000 ws://localhost:3000; font-src 'self' data:"
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: http://localhost:8000; connect-src 'self' http://localhost:8000 http://localhost:3000 ws://localhost:3000; font-src 'self' data:"
     }
   },
   "bundle": {
     "active": true,
     "targets": ["app"],
-    "externalBin": [
-      "../../sidecar/dist/geti-inspect-backend/geti-inspect-backend"
-    ],
-    "resources": ["../../sidecar/dist/geti-inspect-backend/_internal"],
+    "externalBin": ["sidecar/geti-inspect-backend"],
     "icon": ["icons/icon.ico", "icons/icon.png"],
     "linux": {
       "deb": {
         "postInstallScript": "install_scripts/debian_postinstall.sh",
+        "postRemoveScript": "install_scripts/debian_postrm.sh",
         "depends": [
           "gstreamer1.0-plugins-base",
           "gstreamer1.0-plugins-good",

@@ -91,7 +91,9 @@ if (
 def main() -> None:
     """Main function to run the Geti Inspect server"""
     uvicorn_port = int(os.environ.get("HTTP_SERVER_PORT", settings.port))
-    uvicorn.run("main:app", loop="uvloop", host=settings.host, port=uvicorn_port, log_config=None)
+    # uvloop is faster but does not support Windows; use asyncio on Windows
+    loop = "asyncio" if sys.platform == "win32" else "uvloop"
+    uvicorn.run("main:app", loop=loop, host=settings.host, port=uvicorn_port, log_config=None)
 
 
 if __name__ == "__main__":
