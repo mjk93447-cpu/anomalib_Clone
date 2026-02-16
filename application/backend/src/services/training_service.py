@@ -124,7 +124,7 @@ class TrainingService:
 
             return await model_service.create_model(trained_model)
         except Exception as e:
-            logger.error(f"Failed to train pending training job: {e}")
+            logger.error(f"Failed to train pending training job: {e!s}")
             await job_service.update_job_status(
                 job_id=job.id,
                 status=JobStatus.FAILED,

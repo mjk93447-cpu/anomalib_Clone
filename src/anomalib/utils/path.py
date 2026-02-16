@@ -1,4 +1,4 @@
-# Copyright (C) 2024-2025 Intel Corporation
+# Copyright (C) 2024-2026 Intel Corporation
 # SPDX-License-Identifier: Apache-2.0
 
 """Path utilities for anomaly detection.
@@ -7,7 +7,7 @@ This module provides utilities for managing paths and directories in anomaly
 detection projects. The key components include:
 
     - Version directory creation and management
-    - Symbolic link handling
+    - Symbolic link / junction handling
     - Path resolution and validation
     - Output filename generation
 
@@ -23,62 +23,122 @@ Examples:
 
 The module ensures consistent path handling by:
     - Creating incrementing version directories (v1, v2, etc.)
-    - Maintaining a ``latest`` symbolic link
+    - Maintaining a ``latest`` link (symlink on Unix, junction on Windows)
     - Handling both string and ``Path`` inputs
     - Providing cross-platform compatibility
 
 Note:
     All paths are resolved to absolute paths to ensure consistent behavior
     across different working directories.
+
+    On Windows, directory junctions are used instead of symbolic links because
+    creating symlinks requires either Administrator privileges or Developer
+    Mode to be enabled. Junctions behave identically to symlinks for local
+    paths and do not require any special privileges.
 """
 
+import os
 import re
+import subprocess
+import sys
 from pathlib import Path
 
 
-def create_versioned_dir(root_dir: str | Path) -> Path:
-    """Create a new version directory and update the ``latest`` symbolic link.
+def _remove_directory_link(link: Path) -> None:
+    """Remove a directory link (symlink or NTFS junction).
 
-    This function creates a new versioned directory (e.g. ``v1``, ``v2``, etc.) inside the
-    specified root directory and updates a ``latest`` symbolic link to point to it.
-    The version numbers increment automatically based on existing directories.
+    On Windows, junctions must be removed with ``os.rmdir`` rather than
+    ``Path.unlink``, which would fail with ``PermissionError``.
+    On Unix, the standard ``Path.unlink`` is used.
 
     Args:
-        root_dir (Union[str, Path]): Root directory path where version directories will be
-            created. Can be provided as a string or ``Path`` object. Directory will be
-            created if it doesn't exist.
+        link (Path): Path to the existing symlink or junction to remove.
+    """
+    if sys.platform == "win32":
+        os.rmdir(link)
+    else:
+        link.unlink()
+
+
+def _create_directory_link(target: Path, link: Path) -> None:
+    """Create a directory link pointing ``link`` to ``target``.
+
+    On Windows a directory junction (``mklink /J``) is used instead of a
+    symbolic link. Junctions do not require the
+    ``SeCreateSymbolicLinkPrivilege`` privilege (i.e. neither Administrator
+    elevation nor Developer Mode), so they work out-of-the-box for all users.
+    For local paths they are functionally identical to symlinks —
+    ``Path.resolve``, ``os.walk``, ``shutil.rmtree``, etc. all traverse them
+    transparently.
+
+    On Unix a regular symbolic link is created.
+
+    See https://learn.microsoft.com/en-us/windows/win32/fileio/hard-links-and-junctions
+
+    Args:
+        target (Path): The existing directory the link should point to.
+        link (Path): The path where the link will be created. Must not
+            already exist.
+
+    Raises:
+        subprocess.CalledProcessError: If the ``mklink /J`` command fails on
+            Windows (e.g. ``target`` does not exist).
+    """
+    if sys.platform == "win32":
+        subprocess.check_call(
+            ["cmd", "/c", "mklink", "/J", str(link), str(target)],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+    else:
+        link.symlink_to(target, target_is_directory=True)
+
+
+def create_versioned_dir(root_dir: str | Path) -> Path:
+    """Create a new version directory and update the ``latest`` link.
+
+    Creates a new versioned directory (e.g. ``v1``, ``v2``, ...) inside
+    ``root_dir`` and updates a ``latest`` link to point to it.
+
+    On Windows the ``latest`` link is a directory junction (no elevated
+    privileges required). On Unix it is a regular symbolic link. Both
+    behave identically for downstream code that reads through the link.
+
+    Args:
+        root_dir (str | Path): Root directory where version directories are
+            created. Will be created (including parents) if it does not
+            exist.
 
     Returns:
-        Path: Path to the ``latest`` symbolic link that points to the newly created
-            version directory.
+        Path: Path to the newly created version directory (e.g. ``v0``, ``v1``).
+            The ``latest`` link is also updated on disk to point to this
+            directory, but the returned value is the real path so that
+            traversing it never hits WinError 448 (untrusted mount point) on Windows.
 
-    Examples:
-        Create first version directory:
-
+    Example:
         >>> from pathlib import Path
         >>> version_dir = create_versioned_dir(Path("experiments"))
         >>> version_dir
-        PosixPath('experiments/latest')
-        >>> version_dir.resolve().name  # Points to v1
+        PosixPath('experiments/v1')
+        >>> version_dir.name
         'v1'
 
-        Create second version directory:
-
         >>> version_dir = create_versioned_dir("experiments")
-        >>> version_dir.resolve().name  # Now points to v2
+        >>> version_dir.resolve().name
         'v2'
 
     Note:
-        - The function resolves all paths to absolute paths
-        - Creates parent directories if they don't exist
-        - Handles existing symbolic links by removing and recreating them
+        - The function resolves all paths to absolute paths.
+        - Creates parent directories if they don't exist.
+        - Handles existing links by removing and recreating them.
         - Version directories follow the pattern ``v1``, ``v2``, etc.
-        - The ``latest`` link always points to the most recently created version
+        - The ``latest`` link always points to the most recently created
+          version.
+        - On Windows, a directory junction is used instead of a symlink
+          to avoid requiring elevated privileges.
     """
-    # Compile a regular expression to match version directories
     version_pattern = re.compile(r"^v(\d+)$")
 
-    # Resolve the path
     root_dir = Path(root_dir).resolve()
     root_dir.mkdir(parents=True, exist_ok=True)
 
@@ -88,23 +148,24 @@ def create_versioned_dir(root_dir: str | Path) -> Path:
         if version_dir.is_dir():
             match = version_pattern.match(version_dir.name)
             if match:
-                version_number = int(match.group(1))
-                highest_version = max(highest_version, version_number)
+                highest_version = max(highest_version, int(match.group(1)))
 
-    # The new directory will have the next highest version number
-    new_version_number = highest_version + 1
-    new_version_dir = root_dir / f"v{new_version_number}"
-
-    # Create the new version directory
+    # Create the next version directory
+    new_version_dir = root_dir / f"v{highest_version + 1}"
     new_version_dir.mkdir()
 
-    # Update the 'latest' symbolic link to point to the new version directory
+    # Update the 'latest' link to point to the new version directory
     latest_link_path = root_dir / "latest"
     if latest_link_path.is_symlink() or latest_link_path.exists():
-        latest_link_path.unlink()
-    latest_link_path.symlink_to(new_version_dir, target_is_directory=True)
+        _remove_directory_link(latest_link_path)
+    _create_directory_link(new_version_dir, latest_link_path)
 
-    return latest_link_path
+    # Return the real path so callers never traverse the link. On Windows,
+    # traversing a directory junction can raise WinError 448 (untrusted
+    # mount point) in some contexts (e.g. PyTorch, Lightning). Returning
+    # new_version_dir avoids that; the "latest" link remains on disk for
+    # external tools or paths that are resolved at use time.
+    return new_version_dir
 
 
 def convert_to_snake_case(s: str) -> str:

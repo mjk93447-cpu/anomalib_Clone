@@ -54,7 +54,7 @@ class TiledEnsembleEngine(Engine):
             dataset_name = args["data"]["class_path"].split(".")[-1]
         category = args["data"]["init_args"].get("category", "")
         root_dir = Path(args["default_root_dir"]) / model_name / dataset_name / category
-        return create_versioned_dir(root_dir) if versioned_dir else root_dir / "latest"
+        return create_versioned_dir(root_dir) if versioned_dir else (root_dir / "latest").resolve()
 
     def _setup_anomalib_callbacks(self) -> None:
         """Modified method to enable individual model training. It's called when Trainer is being set up."""
