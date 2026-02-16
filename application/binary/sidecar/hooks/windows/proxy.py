@@ -50,6 +50,10 @@ WinHttpGetProxyForUrl.argtypes = [
 ]
 WinHttpGetProxyForUrl.restype = wintypes.DWORD
 
+WinHttpCloseHandle = ctypes.windll.winhttp.WinHttpCloseHandle  # type: ignore[attr-defined]
+WinHttpCloseHandle.argtypes = [wintypes.HANDLE]
+WinHttpCloseHandle.restype = wintypes.BOOL
+
 
 def _proxy_resolver(url: str) -> str | None:
     # Open WinHTTP session
@@ -63,15 +67,18 @@ def _proxy_resolver(url: str) -> str | None:
     if not hSession:
         return None
 
-    options = WINHTTP_AUTOPROXY_OPTIONS()
-    options.dwFlags = WINHTTP_AUTOPROXY_AUTO_DETECT
-    options.dwAutoDetectFlags = WINHTTP_AUTO_DETECT_TYPE_DHCP | WINHTTP_AUTO_DETECT_TYPE_DNS_A
-    options.lpszAutoConfigUrl = None
-    options.fAutoLogonIfChallenged = True
+    try:
+        options = WINHTTP_AUTOPROXY_OPTIONS()
+        options.dwFlags = WINHTTP_AUTOPROXY_AUTO_DETECT
+        options.dwAutoDetectFlags = WINHTTP_AUTO_DETECT_TYPE_DHCP | WINHTTP_AUTO_DETECT_TYPE_DNS_A
+        options.lpszAutoConfigUrl = None
+        options.fAutoLogonIfChallenged = True
 
-    proxy_info = WINHTTP_PROXY_INFO()
-    result = WinHttpGetProxyForUrl(hSession, url, ctypes.byref(options), ctypes.byref(proxy_info))
-    return proxy_info.lpszProxy if result == 1 else None
+        proxy_info = WINHTTP_PROXY_INFO()
+        result = WinHttpGetProxyForUrl(hSession, url, ctypes.byref(options), ctypes.byref(proxy_info))
+        return proxy_info.lpszProxy if result == 1 else None
+    finally:
+        WinHttpCloseHandle(hSession)
 
 
 print("Setup Hook: Detecting proxy")

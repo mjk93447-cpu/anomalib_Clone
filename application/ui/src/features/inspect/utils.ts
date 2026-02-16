@@ -1,3 +1,4 @@
+import { isTauri } from '@tauri-apps/api/core';
 import { getApiUrl } from '@anomalib-studio/api';
 import { isString } from 'lodash-es';
 
@@ -12,11 +13,36 @@ export const isStatusActive = (status: string) => {
 };
 
 /**
- * Check if the app is running inside Tauri v2
+ * Tauri save dialog extensions for downloads.
+ * Covers: compressed files, images, OpenVINO (xml/bin), ONNX, Torch (pt/pth).
+ * Using concrete extensions instead of '*' avoids platform/runtime issues.
  */
-export const isTauri = (): boolean => {
-    return typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
-};
+const TauriSaveDialogExtensions = [
+    // Compressed (model exports, logs, etc.)
+    'zip',
+    'tar',
+    'gz',
+    'tgz',
+    '7z',
+    // Images (dataset downloads)
+    'jpg',
+    'jpeg',
+    'png',
+    'gif',
+    'bmp',
+    'webp',
+    'tiff',
+    'tif',
+    'jfif',
+    // OpenVINO model
+    'xml',
+    'bin',
+    // ONNX model
+    'onnx',
+    // Torch model
+    'pt',
+    'pth',
+] as const;
 
 /**
  * Downloads a blob as a file. In Tauri, shows a save dialog to let the user choose the location.
@@ -28,13 +54,12 @@ export const downloadBlob = async (blob: Blob, filename: string): Promise<void> 
             const { save } = await import('@tauri-apps/plugin-dialog');
             const { writeFile } = await import('@tauri-apps/plugin-fs');
 
-            // Open save dialog with suggested filename
             const filePath = await save({
                 defaultPath: filename,
                 filters: [
                     {
-                        name: 'All Files',
-                        extensions: ['*'],
+                        name: 'Supported types',
+                        extensions: [...TauriSaveDialogExtensions],
                     },
                 ],
             });

@@ -1,4 +1,4 @@
-import { getApiUrl } from 'src/api/client';
+import { getApiUrl } from '@anomalib-studio/api';
 
 import { MediaItem } from '../../types';
 

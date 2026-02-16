@@ -33,6 +33,7 @@ from services import ResourceNotFoundError
 from services.dataset_snapshot_service import DatasetSnapshotService
 from services.exceptions import DeviceNotFoundError, ResourceType
 from services.system_service import SystemService
+from utils.windows_path import resolve_latest_to_version
 
 DEFAULT_DEVICE = "AUTO"
 
@@ -184,7 +185,10 @@ class ModelService:
             / "weights"
             / "lightning"
             / "model.ckpt"
-        ).resolve()
+        )
+
+        # This is needed for windows
+        ckpt_path = resolve_latest_to_version(ckpt_path)
 
         if not ckpt_path.exists():
             # Try alternative path for older structure or if title case isn't used

@@ -292,7 +292,7 @@ class Engine:
         # 2. Update the default root directory
         root_dir = Path(self._cache.args["default_root_dir"]) / model.name / dataset_name / category
         self._cache.args["default_root_dir"] = (
-            create_versioned_dir(root_dir) if versioned_dir else (root_dir / "latest").resolve()
+            create_versioned_dir(root_dir) if versioned_dir else (root_dir / "latest")
         )
 
     def _setup_trainer(self, model: AnomalibModule) -> None:
